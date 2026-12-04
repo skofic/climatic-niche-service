@@ -135,6 +135,24 @@ describe('selection', function () {
         if (GRID) expect(r.geo_shape_elevation).to.be.within(100, 1500);   // the Black Forest, from the WorldClim elevation layer
         expect(json(post('/selection', { [K.selection]: { type: 'Point', coordinates: [8.1, 48.0] } })).geo_shape_elevation).to.equal(r.geo_shape_elevation);   // no climate needed
     });
+    it('the reading: a shape gives the surveyed cells or the 1 km grid cells of the source, within the installation\'s limit', function () {
+        const GRID = cat.facts['ui_layout_fact_climate-grids'], LIMIT = cat.facts['ui_layout_fact_grid-cells-limit'];
+        const climate = { [K.dataset]: wc[K.dataset], [K.period]: wc[K.period], [K.scenario]: wc[K.scenario] }, CELLS = 'ui_layout_scatterplot_selection_cells';
+        const serbia = { type: 'Polygon', coordinates: [[[21.0, 43.3], [21.2, 43.3], [21.2, 43.5], [21.0, 43.5], [21.0, 43.3]]] };   // no EU-Forest plot there
+        const surveyed = json(post('/selection', Object.assign({ [K.selection]: serbia, [CELLS]: 'ui_layout_scatterplot_selection_surveyed' }, climate)));
+        expect(surveyed.reading).to.equal('ui_layout_scatterplot_selection_surveyed'); expect(surveyed.cells).to.have.lengthOf(0);
+        const r = json(post('/selection', Object.assign({ [K.selection]: serbia }, climate)));
+        if (!GRID) { expect(r.reading).to.equal('ui_layout_scatterplot_selection_surveyed'); expect(LIMIT).to.equal(0); return; }   // a slim instance reads the survey for every source
+        expect(r.reading).to.equal('ui_layout_scatterplot_selection_grid');
+        expect(r.grid).to.have.lengthOf(24 * 24);   // 0.2° × 0.2° of 30″ cells
+        expect(r.grid.filter(Boolean).length).to.equal(r.grid.length); expect(r.grid[0][0]).to.be.within(0, 20);
+        const derived = json(post('/selection', Object.assign({ [K.selection]: serbia, [K.X]: 'env_climate_continentality', [K.Y]: 'env_climate_pr_winter' }, climate)));
+        expect(derived.grid).to.have.lengthOf(r.grid.length); expect(derived.grid[0][0]).to.be.within(10, 35);
+        const eu = cat.climates.find((c) => c.src === 'eutrees4f' && c.present);   // no 1 km grid: the survey answers whatever is asked
+        expect(json(post('/selection', { [K.selection]: serbia, [K.dataset]: eu[K.dataset], [K.period]: eu[K.period], [K.scenario]: eu[K.scenario] })).reading).to.equal('ui_layout_scatterplot_selection_surveyed');
+        const big = json(post('/selection', Object.assign({ [K.selection]: { type: 'Polygon', coordinates: [[[5, 43], [15, 43], [15, 50], [5, 50], [5, 43]]] } }, climate)));
+        expect(big.grid).to.equal(null); expect(big.too_large.limit).to.equal(LIMIT); expect(big.too_large.cells).to.be.above(LIMIT);
+    });
     it('a line is rejected', function () {
         expect(post('/selection', { [K.selection]: { type: 'LineString', coordinates: [[0, 0], [1, 1]] } }).status).to.equal(400);
     });

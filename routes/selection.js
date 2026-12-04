@@ -8,12 +8,12 @@ const { K } = require('../lib/config');
 const router = createRouter();
 router.tag('Selection');
 
-// POST /selection  body: { ui_layout_map_selection: <GeoJSON>, std_dataset_ids?, env_climate_period?, env_climate_scenario?, ui_layout_scatterplot_X?, ui_layout_scatterplot_Y? }
+// POST /selection  body: { ui_layout_map_selection: <GeoJSON>, ui_layout_scatterplot_selection_cells?, std_dataset_ids?, env_climate_period?, env_climate_scenario?, ui_layout_scatterplot_X?, ui_layout_scatterplot_Y? }
 router.post('/', guard(function (req, res) {
     const b = req.body, g = b[K.selection];
     if (!g || !g.type) res.throw(400, `${K.selection}: a GeoJSON geometry is required`);
     const c = resolveClimate(b, { required: false }), axes = c ? resolveAxes(b) : null;
-    res.json(selection(g, c, axes));
+    res.json(selection(g, c, axes, b[K.cells]));
 }))
 .body(joi.object({
     [K.selection]: joi.object({ type: joi.string().valid('Point', 'Polygon', 'MultiPolygon').required(), coordinates: joi.array().required() }).required(),
@@ -25,6 +25,7 @@ router.post('/', guard(function (req, res) {
 .summary('A map geometry → cells; a point → climate values')
 .description(
     'The map → scatterplot link. A **Polygon** (or MultiPolygon) returns the positions, in the global cell order, of the survey cells it contains (geo index). ' +
+    'What is read is the state\'s `ui_layout_scatterplot_selection_cells`: the surveyed cells or the 1 km grid cells of the climate source (the default where the source has a grid, installed here, and the state names a climate and axes); `reading` says which one answered. With the grid reading a shape returns `grid`, the pair of every 1 km cell whose centre lies inside it (in a fixed order, null where a value is absent), or `too_large: { cells, limit }` when it holds more cells than the `maxGridCells` setting. ' +
     'A **Point** returns the containing survey cell if one lies within 710 m (the half-diagonal of a 1 km cell), the nearest one within 5 km with its distance, and — when the state names a climate and axes — ' +
     'the pair at that place: from the 1 km grid (WorldClim / Chelsa collections, the containing cell found by its derived key, the indicators derived as the loaders derive them) or, for EU-Trees4F, from the nearest survey cell within 5 km (its layers are 10 km cells; `nearest.metres` says how far).');
 

@@ -19,6 +19,11 @@
             "default": "gcu_loc_coordinates-restriction_manage",
             "description": "The highest coordinates-restriction level this instance may answer: gcu_loc_coordinates-restriction_public, _value or _manage. A request asking for more is clamped. Set _public or _value on an instance reachable outside the portal."
         },
+        "maxGridCells": {
+            "type": "integer",
+            "default": 50000,
+            "description": "The largest number of 1 km grid cells a shape drawn on the map may hold when the map selection reads the climate grid. Reading takes time in proportion to the cells (about 0.2 to 0.3 ms each the first time), so a larger shape is refused before anything is read. Reported to the pages in the catalogue's facts."
+        },
         "lang": {
             "type": "string",
             "default": "ISO_639_3_eng",
