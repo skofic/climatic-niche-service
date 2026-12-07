@@ -2,7 +2,7 @@
 const createRouter = require('@arangodb/foxx/router');
 const joi = require('joi');
 const { resolveClimate, resolveAxes } = require('../lib/state');
-const { selection } = require('../lib/queries');
+const { selection, shapeElevation } = require('../lib/queries');
 const { guard } = require('../lib/http');
 const { K } = require('../lib/config');
 const router = createRouter();
@@ -28,5 +28,17 @@ router.post('/', guard(function (req, res) {
     'What is read is the state\'s `ui_layout_scatterplot_selection_cells`: the surveyed cells or the 1 km grid cells of the climate source (the default where the source has a grid, installed here, and the state names a climate and axes); `reading` says which one answered. With the grid reading a shape returns `grid`, the pair of every 1 km cell whose centre lies inside it (in a fixed order, null where a value is absent), or `too_large: { cells, limit }` when it holds more cells than the `maxGridCells` setting. ' +
     'A **Point** returns the containing survey cell if one lies within 710 m (the half-diagonal of a 1 km cell), the nearest one within 5 km with its distance, and — when the state names a climate and axes — ' +
     'the pair at that place: from the 1 km grid (WorldClim / Chelsa collections, the containing cell found by its derived key, the indicators derived as the loaders derive them) or, for EU-Trees4F, from the nearest survey cell within 5 km (its layers are 10 km cells; `nearest.metres` says how far).');
+
+// POST /selection/elevation  body: { ui_layout_map_selection: <GeoJSON Polygon | MultiPolygon> }
+router.post('/elevation', guard(function (req, res) {
+    const g = req.body[K.selection];
+    if (!g || (g.type !== 'Polygon' && g.type !== 'MultiPolygon')) res.throw(400, `${K.selection}: a Polygon or MultiPolygon is required`);
+    res.json(shapeElevation(g));
+}))
+.body(joi.object({ [K.selection]: joi.object({ type: joi.string().valid('Polygon', 'MultiPolygon').required(), coordinates: joi.array().required() }).required() }).unknown(true), 'The drawn shape (WGS84)')
+.response(['application/json'], '{ cells: the 1 km cells whose centre lies inside the shape; elevation: { geo_shape_elevation_min, geo_shape_elevation, geo_shape_elevation_max (m), cells: those with a value } or null; too_large: { cells, limit } when the shape holds more cells than maxGridCells }')
+.error(400, 'No shape')
+.summary('A drawn shape → its elevation range')
+.description('Minimum, mean and maximum of the WorldClim 2.1 elevation layer over the 1 km cells whose centre lies inside the shape, for the map\'s read-out. The shape is held to the `maxGridCells` limit and refused before anything is read; `elevation` is null where the 1 km grid is not installed or the shape lies over the sea.');
 
 module.exports = router;

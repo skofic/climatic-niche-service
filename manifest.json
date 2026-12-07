@@ -24,6 +24,11 @@
             "default": 50000,
             "description": "The largest number of 1 km grid cells a shape drawn on the map may hold when the map selection reads the climate grid. Reading takes time in proportion to the cells (about 0.2 to 0.3 ms each the first time), so a larger shape is refused before anything is read. Reported to the pages in the catalogue's facts."
         },
+        "nearestCellKm": {
+            "type": "number",
+            "default": 5,
+            "description": "How far, in kilometres, a point may lie from the surveyed EU-Forest cell that answers for it when the map selection reads the surveyed cells. 5 km suits the 10 km cells of the EU-Trees4F layers. Reported to the pages in the catalogue's facts."
+        },
         "lang": {
             "type": "string",
             "default": "ISO_639_3_eng",

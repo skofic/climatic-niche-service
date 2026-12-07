@@ -153,6 +153,18 @@ describe('selection', function () {
         const big = json(post('/selection', Object.assign({ [K.selection]: { type: 'Polygon', coordinates: [[[5, 43], [15, 43], [15, 50], [5, 50], [5, 43]]] } }, climate)));
         expect(big.grid).to.equal(null); expect(big.too_large.limit).to.equal(LIMIT); expect(big.too_large.cells).to.be.above(LIMIT);
     });
+    it('a shape\'s elevation range comes from the 1 km elevation layer, within the limit', function () {
+        const GRID = cat.facts['ui_layout_fact_climate-grids'];
+        expect(cat.facts['ui_layout_fact_nearest-cell-distance']).to.be.above(0);
+        const r = json(post('/selection/elevation', { [K.selection]: { type: 'Polygon', coordinates: [[[7.8, 47.8], [8.0, 47.8], [8.0, 48.0], [7.8, 48.0], [7.8, 47.8]]] } }));   // the Black Forest
+        if (!GRID) { expect(r.elevation).to.equal(null); return; }
+        expect(r.cells).to.equal(24 * 24);
+        expect(r.elevation.geo_shape_elevation_min).to.be.below(r.elevation.geo_shape_elevation); expect(r.elevation.geo_shape_elevation).to.be.below(r.elevation.geo_shape_elevation_max);
+        expect(r.elevation.geo_shape_elevation_max).to.be.within(800, 1600);
+        const big = json(post('/selection/elevation', { [K.selection]: { type: 'Polygon', coordinates: [[[5, 43], [15, 43], [15, 50], [5, 50], [5, 43]]] } }));
+        expect(big.elevation).to.equal(null); expect(big.too_large.cells).to.be.above(big.too_large.limit);
+        expect(post('/selection/elevation', { [K.selection]: { type: 'Point', coordinates: [8, 48] } }).status).to.equal(400);
+    });
     it('a line is rejected', function () {
         expect(post('/selection', { [K.selection]: { type: 'LineString', coordinates: [[0, 0], [1, 1]] } }).status).to.equal(400);
     });
