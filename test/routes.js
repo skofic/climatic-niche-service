@@ -126,6 +126,16 @@ describe('selection', function () {
         expect(r.cells.length).to.be.greaterThan(100);
         expect(r.cells.every((v, i) => i === 0 || v > r.cells[i - 1])).to.equal(true);
     });
+    it('a polygon selects what it encloses, in either drawing direction', function () {
+        const ccw = [[7.8, 47.8], [8.4, 47.8], [8.4, 48.4], [7.8, 48.4], [7.8, 47.8]], cw = ccw.slice().reverse();
+        const a = json(post('/selection', { [K.selection]: { type: 'Polygon', coordinates: [ccw] } })), b = json(post('/selection', { [K.selection]: { type: 'Polygon', coordinates: [cw] } }));
+        expect(b.cells).to.eql(a.cells);
+        const hole = [[8.0, 48.0], [8.2, 48.0], [8.2, 48.2], [8.0, 48.2], [8.0, 48.0]];   // a hole, wound either way, is left out
+        const h1 = json(post('/selection', { [K.selection]: { type: 'Polygon', coordinates: [ccw, hole] } })), h2 = json(post('/selection', { [K.selection]: { type: 'Polygon', coordinates: [cw, hole.slice().reverse()] } }));
+        expect(h1.cells.length).to.be.lessThan(a.cells.length); expect(h2.cells).to.eql(h1.cells);
+        const e1 = json(post('/selection/elevation', { [K.selection]: { type: 'Polygon', coordinates: [[[7.8, 47.8], [8.0, 47.8], [8.0, 48.0], [7.8, 48.0], [7.8, 47.8]]] } })), e2 = json(post('/selection/elevation', { [K.selection]: { type: 'Polygon', coordinates: [[[7.8, 47.8], [7.8, 48.0], [8.0, 48.0], [8.0, 47.8], [7.8, 47.8]]] } }));
+        expect(e2.cells).to.equal(e1.cells);
+    });
     it('a point returns the climate values from the 1 km grid, with or without a surveyed cell', function () {
         const r = json(post('/selection', { [K.selection]: { type: 'Point', coordinates: [8.1, 48.0] }, [K.dataset]: wc[K.dataset], [K.period]: wc[K.period], [K.scenario]: wc[K.scenario] }));
         const GRID = !!db._collection('WorldClim') && db._collection('WorldClim').count() > 0;   // a slim instance has no 1 km grids: the nearest surveyed cell answers

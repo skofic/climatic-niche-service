@@ -65,3 +65,9 @@ the places where the design rests on something outside this repository.
 - **2026-11-09** — Created: eight route families, setup / teardown, 16 tests (all pass), installed at
   `/panes` on the laptop's GeoService. Measured: base 0.8 s first then 16 ms, every other route under
   150 ms.
+- **2026-12-18** — `/selection` and `/selection/elevation` turn the rings of a drawn polygon to the standard
+  winding before reading (a clockwise outline selected the rest of the world, found while taking the manual's
+  pictures). Rule (Milko): a box and a hand-drawn polygon contain what is inside them; the turn belongs to
+  these two routes only, never to polygons that come from a source. The test is the signed area on the
+  longitude / latitude plane: right for shapes smaller than a hemisphere that do not cross the antimeridian.
+  One test added (23, of which one pending on the laptop). Laptop only.
